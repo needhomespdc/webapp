@@ -37,11 +37,17 @@ export const walletApi = {
   resolveBank: (bankCode: string, accountNumber: string): Promise<ResolvedBankAccount> =>
     api.get(`/wallet/banks/resolve?bankCode=${bankCode}&accountNumber=${accountNumber}`),
 
+  // Bug 052: without callbackUrl the backend sent users to a page the app doesn't have (404) after
+  // Paystack checkout. Default it to this app's own callback route so every card payment comes back here.
   topUp: (payload: {
     amount: number;
     paymentMethod: string;
+    callbackUrl?: string;
   }): Promise<Transaction & { payment: { provider: string; publicKey: string; authorizationUrl: string; accessCode: string } }> =>
-    api.post('/wallet/top-up', payload),
+    api.post('/wallet/top-up', {
+      callbackUrl: `${window.location.origin}/wallet/paystack/callback`,
+      ...payload,
+    }),
 
   verifyTopUp: (reference: string): Promise<ApiResponse<Transaction>> =>
     api.post(`/wallet/top-up/${reference}/verify`),
@@ -72,4 +78,8 @@ export const walletApi = {
 
   setPin: (payload: { pin: string; currentPin?: string }): Promise<ApiResponse<null>> =>
     api.post('/wallet/transaction-pin', payload),
+
+  // Only works after authApi.verifySecurityQuestionsForPinReset succeeds in this session
+  resetPin: (payload: { pin: string }): Promise<ApiResponse<null>> =>
+    api.post('/wallet/transaction-pin/reset', payload),
 };

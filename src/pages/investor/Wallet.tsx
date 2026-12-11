@@ -86,9 +86,9 @@ export default function InvestorWallet() {
 
   const hasVerified = useRef(false);
 
-  // Verify top-up when Paystack redirects here with ?reference=
+  // Verify top-up when Paystack redirects here with ?reference= (Paystack also sends ?trxref=)
   useEffect(() => {
-    const reference = searchParams.get('reference');
+    const reference = searchParams.get('reference') ?? searchParams.get('trxref');
     if (!reference || hasVerified.current) return;
     hasVerified.current = true;
     // Clean URL without remounting (avoids navigate() causing a full re-render)

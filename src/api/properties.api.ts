@@ -1,4 +1,4 @@
-import { api } from '@/lib/fetchClient';
+import { api, unwrapEnvelope } from '@/lib/fetchClient';
 import type { Property, PaginatedResponse, ApiResponse } from '@/types';
 
 export interface OutrightCheckoutPreview {
@@ -13,6 +13,31 @@ export interface OutrightCheckoutPreview {
   totalPurchasePrice: number;
   qualifiesForDiscount: boolean;
   multiUnitDiscountMinQuantity: number;
+}
+
+export interface SaveToOwnCheckoutPreview {
+  propertyId: string;
+  quantity: number;
+  unitsAvailable: number | null; // null = no inventory cap
+  unitPrice: number;
+  propertyPrice: number;
+  managementFee: number;
+  totalPayable: number;
+  // null until initialPaymentAmount (and frequency/duration for recurring) are sent
+  initialPayment: number | null;
+  remainingBalance: number | null;
+  recurringAmount: number | null;
+  paymentFrequency: 'daily' | 'weekly' | 'monthly' | null;
+  paymentDuration: number | null;
+  installmentCount: number | null;
+  availableDurationOptions: { days: number[]; weeks: number[]; months: number[] };
+}
+
+export interface SaveToOwnPreviewParams {
+  quantity: number;
+  paymentFrequency?: 'daily' | 'weekly' | 'monthly';
+  paymentDuration?: number;
+  initialPaymentAmount?: number;
 }
 
 export interface PropertyFilters {
@@ -65,4 +90,18 @@ export const propertiesApi = {
     quantity: number
   ): Promise<OutrightCheckoutPreview> =>
     api.get(`/properties/${propertyId}/outright-checkout-preview?quantity=${quantity}`),
+
+  // Same pricing helper as POST /investments, so these numbers are the real charge (backend, 10 Dec 2026)
+  saveToOwnCheckoutPreview: async (
+    propertyId: string,
+    { quantity, paymentFrequency, paymentDuration, initialPaymentAmount }: SaveToOwnPreviewParams
+  ): Promise<SaveToOwnCheckoutPreview> => {
+    const params = new URLSearchParams({ quantity: String(quantity) });
+    if (paymentFrequency) params.set('paymentFrequency', paymentFrequency);
+    if (paymentDuration) params.set('paymentDuration', String(paymentDuration));
+    if (initialPaymentAmount) params.set('initialPaymentAmount', String(initialPaymentAmount));
+    return unwrapEnvelope<SaveToOwnCheckoutPreview>(
+      await api.get(`/properties/${propertyId}/save-to-own-checkout-preview?${params}`)
+    );
+  },
 };

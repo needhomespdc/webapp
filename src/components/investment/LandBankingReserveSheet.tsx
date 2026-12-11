@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PinInput } from '@/components/shared/PinInput';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Lottie from '@/components/shared/LazyLottie';
 import {
@@ -150,6 +151,9 @@ export function LandBankingReserveSheet({
       quantity: number;
       transactionPin: string;
       reservationPeriodMonths: number;
+      paymentFrequency?: PayFrequency;
+      paymentDuration?: number;
+      initialPaymentAmount?: number;
     }) => api.post<ApiResponse<Investment>>('/investments', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.investments.all });
@@ -231,6 +235,12 @@ export function LandBankingReserveSheet({
         quantity: plots,
         transactionPin: pin.replace(/\s/g, ''),
         reservationPeriodMonths: selectedDuration,
+        // The instalment plan only exists on the backend if these are sent (API doc, Dec 2026)
+        ...(payInstallmentally && {
+          paymentFrequency: frequency,
+          paymentDuration: payInterval,
+          initialPaymentAmount: chargedNow,
+        }),
       },
       {
         onSuccess: (res) => {
@@ -604,9 +614,12 @@ export function LandBankingReserveSheet({
         <p className="text-accent font-bold text-lg mb-8">{displayTotal}</p>
         <PinInput value={pin} onChange={setPin} />
         {wallet?.hasTransactionPin ? (
-          <p className="text-foreground/30 text-xs mt-6 text-center">
-            Your PIN is encrypted and never stored on this device.
-          </p>
+          <>
+            <p className="text-foreground/30 text-xs mt-6 text-center">
+              Your PIN is encrypted and never stored on this device.
+            </p>
+            <ForgotPinLink className="mt-1" />
+          </>
         ) : (
           <>
             <p className="text-foreground/40 text-xs mt-6 text-center">

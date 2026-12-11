@@ -11,6 +11,8 @@ import {
   RiEyeOffLine,
   RiBuilding2Line,
   RiMegaphoneLine,
+  RiFileTextLine,
+  RiBriefcaseLine,
 } from 'react-icons/ri';
 import { PhoneNumberInput } from '@/components/shared/PhoneNumberInput';
 import { AuthLayout } from '@/components/layout/AuthLayout';
@@ -49,6 +51,29 @@ const referralSourceSchema = z
   .string()
   .refine((v) => REFERRAL_SOURCES.some((s) => s.value === v), 'Please select an option');
 
+// The API's NatureOfBusiness enum for corporate investors.
+const NATURES_OF_BUSINESS = [
+  { value: 'realEstateDevelopment', label: 'Real Estate Development' },
+  { value: 'propertyInvestment', label: 'Property Investment' },
+  { value: 'constructionEngineering', label: 'Construction & Engineering' },
+  { value: 'financialServices', label: 'Financial Services' },
+  { value: 'assetManagement', label: 'Asset Management' },
+  { value: 'hospitalityTourism', label: 'Hospitality & Tourism' },
+  { value: 'manufacturing', label: 'Manufacturing' },
+  { value: 'oilAndGas', label: 'Oil & Gas' },
+  { value: 'technology', label: 'Technology' },
+  { value: 'agriculture', label: 'Agriculture & Agribusiness' },
+  { value: 'tradingCommerce', label: 'Trading & Commerce' },
+  { value: 'professionalServices', label: 'Professional Services' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'education', label: 'Education' },
+  { value: 'logisticsTransportation', label: 'Logistics & Transportation' },
+  { value: 'mediaEntertainment', label: 'Media & Entertainment' },
+  { value: 'nonProfit', label: 'Non-Profit / NGO' },
+  { value: 'governmentPublicSector', label: 'Government / Public Sector' },
+  { value: 'other', label: 'Other' },
+];
+
 const passwordSchema = z
   .string()
   .min(8, 'Minimum 8 characters')
@@ -60,6 +85,7 @@ const passwordSchema = z
 const individualSchema = z
   .object({
     firstName: z.string().min(1, 'First name is required'),
+    middleName: z.string().max(100, 'Maximum 100 characters'),
     lastName: z.string().min(1, 'Last name is required'),
     email: z.string().email('Invalid email address'),
     phone: z.string().min(10, 'Enter a valid phone number'),
@@ -75,8 +101,19 @@ const individualSchema = z
 const corporateSchema = z
   .object({
     companyName: z.string().min(1, 'Company name is required').max(200, 'Maximum 200 characters'),
+    companyRegistrationNumber: z
+      .string()
+      .min(1, 'Registration number is required')
+      .max(50, 'Maximum 50 characters'),
+    natureOfBusiness: z
+      .string()
+      .refine((v) => NATURES_OF_BUSINESS.some((n) => n.value === v), 'Please select an option'),
     email: z.string().email('Invalid email address'),
     phone: z.string().min(10, 'Enter a valid phone number'),
+    contactPersonFullName: z.string().min(1, 'Full name is required').max(200, 'Maximum 200 characters'),
+    contactPersonEmail: z.string().email('Invalid email address'),
+    contactPersonPhone: z.string().min(10, 'Enter a valid phone number'),
+    contactPersonJobRole: z.string().min(1, 'Job role is required').max(100, 'Maximum 100 characters'),
     password: passwordSchema,
     confirmPassword: z.string(),
   })
@@ -151,6 +188,7 @@ function IndividualForm({ onSuccess }: { onSuccess: (email: string) => void }) {
     resolver: zodResolver(individualSchema),
     defaultValues: {
       firstName: '',
+      middleName: '',
       lastName: '',
       email: '',
       phone: '',
@@ -170,6 +208,7 @@ function IndividualForm({ onSuccess }: { onSuccess: (email: string) => void }) {
         role: 'investor',
         investorType: 'individual',
         firstName: values.firstName,
+        ...(values.middleName.trim() && { middleName: values.middleName.trim() }),
         lastName: values.lastName,
         email: values.email,
         phone: `+234${values.phone.replace(/^0/, '')}`,
@@ -202,6 +241,22 @@ function IndividualForm({ onSuccess }: { onSuccess: (email: string) => void }) {
                 <div className="relative">
                   <RiUser3Line className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
                   <Input className="pl-10" placeholder="John" {...field} />
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="middleName"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Middle Name (optional)</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <RiUser3Line className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
+                  <Input className="pl-10" placeholder="Michael" {...field} />
                 </div>
               </FormControl>
               <FormMessage />
@@ -362,7 +417,19 @@ function CorporateForm({ onSuccess }: { onSuccess: (email: string) => void }) {
 
   const form = useForm<CorporateValues>({
     resolver: zodResolver(corporateSchema),
-    defaultValues: { companyName: '', email: '', phone: '', password: '', confirmPassword: '' },
+    defaultValues: {
+      companyName: '',
+      companyRegistrationNumber: '',
+      natureOfBusiness: '',
+      email: '',
+      phone: '',
+      contactPersonFullName: '',
+      contactPersonEmail: '',
+      contactPersonPhone: '',
+      contactPersonJobRole: '',
+      password: '',
+      confirmPassword: '',
+    },
   });
 
   const password = form.watch('password');
@@ -375,8 +442,14 @@ function CorporateForm({ onSuccess }: { onSuccess: (email: string) => void }) {
         role: 'investor',
         investorType: 'corporate',
         companyName: values.companyName,
+        companyRegistrationNumber: values.companyRegistrationNumber,
+        natureOfBusiness: values.natureOfBusiness,
         email: values.email,
         phone: `+234${values.phone.replace(/^0/, '')}`,
+        contactPersonFullName: values.contactPersonFullName,
+        contactPersonEmail: values.contactPersonEmail,
+        contactPersonPhone: `+234${values.contactPersonPhone.replace(/^0/, '')}`,
+        contactPersonJobRole: values.contactPersonJobRole,
         password: values.password,
         confirmPassword: values.confirmPassword,
       });
@@ -413,10 +486,51 @@ function CorporateForm({ onSuccess }: { onSuccess: (email: string) => void }) {
         />
         <FormField
           control={form.control}
+          name="companyRegistrationNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Company Registration Number</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <RiFileTextLine className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
+                  <Input className="pl-10" placeholder="RC123456" {...field} />
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="natureOfBusiness"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nature of Business</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <div className="flex items-center gap-2">
+                      <RiBriefcaseLine className="h-4 w-4 text-foreground/40" />
+                      <SelectValue placeholder="Select an option" />
+                    </div>
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {NATURES_OF_BUSINESS.map((n) => (
+                    <SelectItem key={n.value} value={n.value}>{n.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>Company Email</FormLabel>
               <FormControl>
                 <div className="relative">
                   <RiMailLine className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
@@ -432,9 +546,71 @@ function CorporateForm({ onSuccess }: { onSuccess: (email: string) => void }) {
           name="phone"
           render={({ field }) => (
             <FormItem>
+              <FormLabel>Company Phone Number</FormLabel>
+              <FormControl>
+                <PhoneNumberInput value={field.value} onChange={field.onChange} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <p className="pt-2 text-sm font-medium text-foreground/70">Contact Person</p>
+        <FormField
+          control={form.control}
+          name="contactPersonFullName"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Full Name</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <RiUser3Line className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
+                  <Input className="pl-10" placeholder="John Doe" {...field} />
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="contactPersonEmail"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <RiMailLine className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
+                  <Input className="pl-10" type="email" placeholder="john@company.com" {...field} />
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="contactPersonPhone"
+          render={({ field }) => (
+            <FormItem>
               <FormLabel>Phone Number</FormLabel>
               <FormControl>
                 <PhoneNumberInput value={field.value} onChange={field.onChange} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="contactPersonJobRole"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Job Role</FormLabel>
+              <FormControl>
+                <div className="relative">
+                  <RiBriefcaseLine className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 h-5 w-5" />
+                  <Input className="pl-10" placeholder="Director" {...field} />
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>

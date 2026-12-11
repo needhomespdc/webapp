@@ -24,6 +24,7 @@ import { ApiError } from '@/lib/fetchClient';
 import type { Wallet, BankAccount, Transaction } from '@/types';
 import { LottieLoader } from '@/components/shared/LottieLoader';
 import { walletApi } from '@/api/wallet.api';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
 
 const QUICK_AMOUNTS = [5000, 10000, 50000, 100000, 200000];
 
@@ -280,6 +281,9 @@ export function WithdrawSheet({
         </div>
 
         <PinBoxes value={pin} onChange={setPin} />
+        <div className="flex justify-center -mt-3">
+          <ForgotPinLink />
+        </div>
       </div>
 
       <div className="px-5 py-4 border-t border-foreground/10 shrink-0">

@@ -48,6 +48,12 @@ export function formatRelativeDate(dateString: string): string {
   return `${diffYears} years ago`;
 }
 
+/** Seconds as a clock-style countdown, e.g. 60 → "01:00", 9 → "00:09" */
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
 export function formatPercent(value: number, decimals = 1): string {
   return `${value.toFixed(decimals)}%`;
 }

@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "2abbb7cc-7c76-4a4f-9856-15bed0e33619",
+    "_postman_id": "28ae9475-5cef-43a7-97d7-b5400e7d00f3",
     "name": "Needhomes API Doc",
     "description": "NeedHomes backend API. Import into a Postman workspace named \"Needhomes API Doc\".\n\nFolders: Public —, Account —, Investor —, Partner —, Admin —, Shared —\n\n1. Import the environment file and select it.\n2. Run Account — Authentication > Login to set accessToken.\n3. Partner routes: login with a partner account.\n4. Admin routes: login with an admin account.\n5. Real-time notifications: see Shared — Realtime (Socket.IO) (use a Socket.IO client; Postman HTTP requests cannot subscribe).\n\nBase URL: {{baseUrl}} (default http://localhost:3000)\nWebSocket base: {{wsBaseUrl}}\nAPI prefix: /api",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -20,6 +20,10 @@
     },
     {
       "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "mfaToken",
       "value": ""
     },
     {
@@ -99,7 +103,15 @@
       "value": ""
     },
     {
+      "key": "websiteRequestId",
+      "value": ""
+    },
+    {
       "key": "commissionEntryId",
+      "value": ""
+    },
+    {
+      "key": "partnerPayoutId",
       "value": ""
     },
     {
@@ -136,6 +148,144 @@
     }
   ],
   "item": [
+    {
+      "name": "Public — Website",
+      "description": "Landing waitlist, contact, and privacy requests (rate-limited, no auth)",
+      "item": [
+        {
+          "name": "Join Waitlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waitlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waitlist"
+              ]
+            },
+            "description": "Stores the email. A repeat signup returns success without a second row.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ada@needhomes.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send Contact Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"phone\": \"+2348012345678\",\n  \"email\": \"ada@needhomes.com\",\n  \"message\": \"I would like to learn more about Save to Own.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Request Data Deletion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data-deletion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data-deletion"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ada Lovelace\",\n  \"email\": \"ada@needhomes.com\",\n  \"phone\": \"+2348012345678\",\n  \"details\": \"Please delete my account data.\",\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Request Account Deactivation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account-deactivation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account-deactivation"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ada Lovelace\",\n  \"email\": \"ada@needhomes.com\",\n  \"phone\": \"+2348012345678\",\n  \"details\": \"Please deactivate my account.\",\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Public — General",
       "description": "Health and shell endpoints",
@@ -290,6 +440,44 @@
           }
         },
         {
+          "name": "Save-to-Own Checkout Preview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/properties/{{propertyId}}/save-to-own-checkout-preview?quantity=1&paymentFrequency=monthly&paymentDuration=6&initialPaymentAmount=100000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "properties",
+                "{{propertyId}}",
+                "save-to-own-checkout-preview"
+              ],
+              "query": [
+                {
+                  "key": "quantity",
+                  "value": "1"
+                },
+                {
+                  "key": "paymentFrequency",
+                  "value": "monthly"
+                },
+                {
+                  "key": "paymentDuration",
+                  "value": "6"
+                },
+                {
+                  "key": "initialPaymentAmount",
+                  "value": "100000"
+                }
+              ]
+            },
+            "description": "Canonical STO totals and optional recurring split. Query: quantity, paymentFrequency, paymentDuration, initialPaymentAmount."
+          }
+        },
+        {
           "name": "List Public Resales",
           "request": {
             "method": "GET",
@@ -441,7 +629,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"investor\",\n  \"investorType\": \"individual\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"email\": \"ada@needhomes.com\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"Password1\",\n  \"confirmPassword\": \"Password1\",\n  \"referralSource\": \"friend\"\n}",
+              "raw": "{\n  \"role\": \"investor\",\n  \"investorType\": \"individual\",\n  \"firstName\": \"Ada\",\n  \"middleName\": \"Augusta\",\n  \"lastName\": \"Lovelace\",\n  \"email\": \"ada@needhomes.com\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"Password1\",\n  \"confirmPassword\": \"Password1\",\n  \"referralSource\": \"friend\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -472,10 +660,10 @@
                 "register"
               ]
             },
-            "description": "",
+            "description": "Corporate investor signup (matches mobile). Required: companyName, companyRegistrationNumber, natureOfBusiness, email, phone, contactPersonFullName, contactPersonEmail, contactPersonPhone, contactPersonJobRole, password, confirmPassword. referralSource is not used for corporate.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"investor\",\n  \"investorType\": \"corporate\",\n  \"companyName\": \"NeedHomes Capital\",\n  \"email\": \"corp@needhomes.com\",\n  \"phone\": \"+2348098765432\",\n  \"password\": \"Password1\",\n  \"confirmPassword\": \"Password1\"\n}",
+              "raw": "{\n  \"role\": \"investor\",\n  \"investorType\": \"corporate\",\n  \"companyName\": \"NeedHomes Capital\",\n  \"companyRegistrationNumber\": \"RC123456\",\n  \"natureOfBusiness\": \"propertyInvestment\",\n  \"email\": \"corp@needhomes.com\",\n  \"phone\": \"+2348098765432\",\n  \"contactPersonFullName\": \"Ada Lovelace\",\n  \"contactPersonEmail\": \"ada@needhomes.com\",\n  \"contactPersonPhone\": \"+2348012345678\",\n  \"contactPersonJobRole\": \"Director\",\n  \"password\": \"Password1\",\n  \"confirmPassword\": \"Password1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -624,10 +812,10 @@
                 "login"
               ]
             },
-            "description": "Saves accessToken and refreshToken to collection variables",
+            "description": "Investor/partner: returns tokens. Admin: returns mfaRequired + mfaToken (no accessToken until TOTP confirm/verify).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@needhomes.com\",\n  \"password\": \"Password1\",\n  \"rememberMe\": true\n}",
+              "raw": "{\n  \"email\": \"ada@needhomes.com\",\n  \"password\": \"Password1\",\n  \"rememberMe\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -651,6 +839,304 @@
               }
             }
           ]
+        },
+        {
+          "name": "Login (Admin — MFA challenge)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Admin password step. Saves mfaToken to collection variable when mfaRequired is true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@needhomes.com\",\n  \"password\": \"Password1\",\n  \"rememberMe\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.mfaToken) pm.collectionVariables.set(\"mfaToken\", data.mfaToken);",
+                  "  if (data.accessToken) pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin TOTP Setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/totp/setup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "totp",
+                "setup"
+              ]
+            },
+            "description": "Bearer {{mfaToken}} from enrollment_required login. Returns QR + secret.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mfaToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin TOTP Confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/totp/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "totp",
+                "confirm"
+              ]
+            },
+            "description": "Bearer enrollment mfaToken. Returns AuthResponse + backupCodes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mfaToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+                  "  if (data.user && data.user.id) pm.collectionVariables.set(\"userId\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin TOTP Verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/totp/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "totp",
+                "verify"
+              ]
+            },
+            "description": "Bearer challenge mfaToken. Body: code or backupCode.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mfaToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);",
+                  "  if (data.user && data.user.id) pm.collectionVariables.set(\"userId\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin TOTP Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/totp/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "totp",
+                "status"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin TOTP Regenerate Backup Codes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/totp/backup-codes/regenerate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "totp",
+                "backup-codes",
+                "regenerate"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
           "name": "Refresh Token",
@@ -2382,7 +2868,7 @@
                 "eligible"
               ]
             },
-            "description": "Eligible types: fractional, land_banking, save_to_own (with model-specific rules).",
+            "description": "Eligible types: fractional, land_banking, save_to_own. Returns exitFeeRate (default 0.05), exitFee, estimatedPayout.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2504,6 +2990,36 @@
               ]
             },
             "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Exit Receipt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/exits/{{exitId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "exits",
+                "{{exitId}}",
+                "receipt"
+              ]
+            },
+            "description": "PDF receipt for a completed exit payout (available after admin completes the exit).",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2804,7 +3320,7 @@
                 "buybacks"
               ]
             },
-            "description": "",
+            "description": "quantity defaults to full holding; proposedPrice is optional (admin may override on accept). Response includes reference.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2817,7 +3333,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"investmentId\": \"{{investmentId}}\"\n}",
+              "raw": "{\n  \"investmentId\": \"{{investmentId}}\",\n  \"quantity\": 1,\n  \"proposedPrice\": 1500000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3158,6 +3674,63 @@
           ]
         },
         {
+          "name": "Checkout Save-to-Own Investment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investments"
+              ]
+            },
+            "description": "Save-to-own checkout. quantity scales unit price + management fees. Prefer GET .../save-to-own-checkout-preview first.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"propertyId\": \"{{propertyId}}\",\n  \"quantity\": 2,\n  \"transactionPin\": \"1234\",\n  \"paymentFrequency\": \"monthly\",\n  \"paymentDuration\": 6,\n  \"initialPaymentAmount\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.id) pm.collectionVariables.set(\"investmentId\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List My Investments",
           "request": {
             "method": "GET",
@@ -3368,7 +3941,37 @@
                 "payments"
               ]
             },
-            "description": "",
+            "description": "Each row includes graceEndsOn when a failure-charge grace window has opened.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Investment Failure Charges",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investments/{{investmentId}}/failure-charges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investments",
+                "{{investmentId}}",
+                "failure-charges"
+              ]
+            },
+            "description": "Owner-only Soft C charges for this investment (LB/co-dev misses + STO end-of-term). Empty data when none.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3795,7 +4398,7 @@
                 "top-up"
               ]
             },
-            "description": "",
+            "description": "Paystack gets PAYSTACK_CALLBACK_URL (backend). Optional callbackUrl is the frontend return URL Nest redirects to after checkout.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3808,7 +4411,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"amount\": 50000,\n  \"paymentMethod\": \"card\"\n}",
+              "raw": "{\n  \"amount\": 50000,\n  \"paymentMethod\": \"card\",\n  \"callbackUrl\": \"https://needhomes.app/wallet/paystack/callback\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3831,6 +4434,40 @@
               }
             }
           ]
+        },
+        {
+          "name": "Paystack Browser Callback (redirect)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/paystack/callback?reference={{transactionReference}}&trxref={{transactionReference}}&status=success",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "paystack",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "reference",
+                  "value": "{{transactionReference}}"
+                },
+                {
+                  "key": "trxref",
+                  "value": "{{transactionReference}}"
+                },
+                {
+                  "key": "status",
+                  "value": "success"
+                }
+              ]
+            },
+            "description": "Public. Paystack redirects here; Nest 302s to stored client callbackUrl / PAYSTACK_CLIENT_CALLBACK_URL."
+          }
         },
         {
           "name": "Verify Top Up",
@@ -4201,6 +4838,41 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"event\": \"charge.success\",\n  \"data\": {\n    \"status\": \"success\",\n    \"reference\": \"{{transactionReference}}\",\n    \"amount\": 500000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Flutterwave Transfer Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/webhooks/flutterwave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "webhooks",
+                "flutterwave"
+              ]
+            },
+            "description": "Flutterwave transfer status webhook. Set header verif-hash to FLUTTERWAVE_WEBHOOK_HASH. Used for withdrawal / partner payout transfer updates.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"transfer.completed\",\n  \"data\": {\n    \"id\": 123456,\n    \"status\": \"SUCCESSFUL\",\n    \"reference\": \"{{transactionReference}}\",\n    \"amount\": 10000,\n    \"currency\": \"NGN\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4666,8 +5338,44 @@
     },
     {
       "name": "Investor — Support",
-      "description": "Help desk tickets",
+      "description": "Help desk tickets + Intercom Messenger identity",
       "item": [
+        {
+          "name": "Get Intercom Identity Hash",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/intercom/identity-hash?platform=android",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "intercom",
+                "identity-hash"
+              ],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "android"
+                }
+              ]
+            },
+            "description": "HMAC-SHA256 userHash for Intercom Messenger identity verification. Use platform=android|ios. Call setUserHash(userHash) before loginIdentifiedUser(userId). Requires INTERCOM_*_IDENTITY_SECRET for the requested platform.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         {
           "name": "List Support Tickets",
           "request": {
@@ -5572,8 +6280,121 @@
     },
     {
       "name": "Admin — Partners",
-      "description": "Partner commission wallet and referral analytics (admin view)",
+      "description": "Partner commission wallet, payout queue, and referral analytics (admin view)",
       "item": [
+        {
+          "name": "List Partner Payouts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/partners/payouts?status=pending&search=&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "payouts"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Admin queue of partner commission wallet payouts. Query: search, status (pending|success|failed), page, limit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  const rows = data.data || data;",
+                  "  if (Array.isArray(rows) && rows[0] && rows[0].id) {",
+                  "    pm.collectionVariables.set(\"partnerPayoutId\", rows[0].id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Partner Payout Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/partners/payouts/{{partnerPayoutId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "payouts",
+                "{{partnerPayoutId}}"
+              ]
+            },
+            "description": "Mark a partner payout as success or failed.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"success\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
         {
           "name": "Get Partner Commission Wallet",
           "request": {
@@ -7054,6 +7875,157 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"body\": \"We are looking into your request.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Website Requests",
+      "description": "Landing waitlist, contact, data deletion, and account deactivation queue (support module)",
+      "item": [
+        {
+          "name": "List Website Requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/website-requests?type=contact&status=new&search=&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "website-requests"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "contact",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "new",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.data && data.data[0] && data.data[0].id) {",
+                  "    pm.collectionVariables.set(\"websiteRequestId\", data.data[0].id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Website Request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/website-requests/{{websiteRequestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "website-requests",
+                "{{websiteRequestId}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Review Website Request",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/website-requests/{{websiteRequestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "website-requests",
+                "{{websiteRequestId}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"reviewed\",\n  \"adminNote\": \"Replied by email.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8994,7 +9966,7 @@
                 "marketplace-settings"
               ]
             },
-            "description": "",
+            "description": "Rates are decimals (0.05 = 5%). Exit fee on current value; resale listing on gross; processing on post-listing amount. Requires settings module.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -9007,7 +9979,238 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"exitFeeRate\": 0.015,\n  \"resaleListingFeeRate\": 0.01,\n  \"resaleProcessingFeeRate\": 0.015,\n  \"blockResaleIfClaimedOrHandedOver\": true,\n  \"blockExitIfClaimedOrHandedOver\": true\n}",
+              "raw": "{\n  \"exitFeeRate\": 0.05,\n  \"resaleListingFeeRate\": 0.01,\n  \"resaleProcessingFeeRate\": 0.015,\n  \"blockResaleIfClaimedOrHandedOver\": true,\n  \"blockExitIfClaimedOrHandedOver\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Partner Platform Settings",
+      "description": "Partner referral commission rates and payout fee configuration",
+      "item": [
+        {
+          "name": "Get Partner Platform Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/partner-platform-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partner-platform-settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Partner Platform Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/partner-platform-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partner-platform-settings"
+              ]
+            },
+            "description": "Rates use whole percents (6 = 6%), unlike wallet/marketplace decimals. Requires settings module.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minimumPayout\": 50000,\n  \"payoutFeePercent\": 3,\n  \"commissionRateDefault\": 6,\n  \"commissionRateOutright\": 8,\n  \"commissionRateFractional\": 6,\n  \"commissionRateCoDevelopment\": 5,\n  \"commissionRateLandBanking\": 5,\n  \"commissionRateSaveToOwn\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — STO Extension Settings",
+      "description": "Save-to-own duration extension fee percents",
+      "item": [
+        {
+          "name": "Get STO Extension Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sto-extension-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sto-extension-settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update STO Extension Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sto-extension-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sto-extension-settings"
+              ]
+            },
+            "description": "Whole percents of outstanding (1 = 1%). Enabled months remain under investment-model save-to-own settings. Requires settings module.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feePercent1Month\": 1,\n  \"feePercent2Months\": 2,\n  \"feePercent3Months\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Installment Failure Charge Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/installment-failure-charge-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "installment-failure-charge-settings"
+              ]
+            },
+            "description": "Soft C failure-charge knobs for land banking + co-dev. Requires settings module.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Installment Failure Charge Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/installment-failure-charge-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "installment-failure-charge-settings"
+              ]
+            },
+            "description": "Partial update. Rates are fractions of purchase price (0.007 = 0.7%). See docs/INSTALLMENT-FAILURE-CHARGES.md.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rBase\": 0.007,\n  \"graceDays\": 7,\n  \"maxUnpaidBeforeSuspend\": 3,\n  \"coDevelopmentBetaZero\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9077,6 +10280,52 @@
               ]
             },
             "description": "Sends payment_due notifications for upcoming/overdue installments.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Run Installment Failure Charges",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/investments/installment-failure-charges/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "investments",
+                "installment-failure-charges",
+                "run"
+              ]
+            },
+            "description": "Soft C: LB/co-dev per-miss after grace + suspend; STO end-of-term Soft C on still-incomplete installments after schedule end + grace. Run daily after reminders.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -9622,6 +10871,83 @@
           }
         },
         {
+          "name": "Withdrawal Payout Preview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/withdrawals/{{transactionId}}/payout-preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "withdrawals",
+                "{{transactionId}}",
+                "payout-preview"
+              ]
+            },
+            "description": "Confirm Paystack→Flutterwave bank mapping and live account resolve without initiating a transfer.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sync Withdrawal Flutterwave Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/withdrawals/{{transactionId}}/sync-flutterwave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "withdrawals",
+                "{{transactionId}}",
+                "sync-flutterwave"
+              ]
+            },
+            "description": "Re-fetch Flutterwave transfer status and finalize the withdrawal when the provider reports SUCCESSFUL / FAILED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "List Wallets",
           "request": {
             "method": "GET",
@@ -9922,6 +11248,120 @@
       ]
     },
     {
+      "name": "Admin — Operational Settings",
+      "description": "Non-secret URLs, email identity, auth/OTP, and upload cap",
+      "item": [
+        {
+          "name": "Get Operational Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/operational-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "operational-settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Operational Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/operational-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "operational-settings"
+              ]
+            },
+            "description": "Env seeds the first row. Secrets stay in env. Requires settings module.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partnerReferralBaseUrl\": \"https://needhomespdc.com\",\n  \"verificationPortalUrl\": \"https://verification.needhomespdc.com\",\n  \"paystackClientCallbackUrl\": \"https://needhomes.app/wallet/paystack/callback\",\n  \"emailFromName\": \"NeedHomes\",\n  \"emailFromAddress\": \"noreply@needhomes.com\",\n  \"emailSupportAddress\": \"support@needhomes.com\",\n  \"requireEmailVerification\": true,\n  \"loginMaxAttempts\": 5,\n  \"loginLockMinutes\": 15,\n  \"otpExpiresInMinutes\": 10,\n  \"otpResendCooldownSeconds\": 60,\n  \"otpMaxAttempts\": 5,\n  \"mediaMaxFileSizeMb\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Payments Provider Status",
+      "description": "Paystack and Flutterwave configuration posture (no secrets)",
+      "item": [
+        {
+          "name": "Get Payments Provider Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/payments-provider-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "payments-provider-status"
+              ]
+            },
+            "description": "Booleans for keys/webhook hash plus non-secret callback URLs. Requires settings module.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin — Wallet Platform Settings",
       "description": "Top-up and withdrawal fee configuration",
       "item": [
@@ -9976,7 +11416,7 @@
                 "wallet-platform-settings"
               ]
             },
-            "description": "",
+            "description": "Rates are decimals (0.03 = 3%). Withdrawal fee = min(amount × percent + flat, cap). Cap must be ≥ flat.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -9989,7 +11429,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"walletTopUpFeeRate\": 0,\n  \"walletWithdrawalFeePercent\": 0.01,\n  \"walletWithdrawalFeeFlat\": 0,\n  \"walletWithdrawalFeeCap\": 5000\n}",
+              "raw": "{\n  \"walletTopUpFeeRate\": 0.03,\n  \"walletWithdrawalFeePercent\": 0.05,\n  \"walletWithdrawalFeeFlat\": 1000,\n  \"walletWithdrawalFeeCap\": 2500\n}",
               "options": {
                 "raw": {
                   "language": "json"

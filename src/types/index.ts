@@ -222,6 +222,10 @@ export interface EligibleInvestment {
   reservationEndsAt: string | null;
   isEligible: boolean;
   ineligibilityReason: string | null;
+  /** GET /exits/eligible only (admin-configurable, default 0.05); absent on resale eligibility */
+  exitFeeRate?: number;
+  exitFee?: number;
+  estimatedPayout?: number;
 }
 
 // ─── Investment ────────────────────────────────────────────────────────────────

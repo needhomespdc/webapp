@@ -263,7 +263,13 @@ export function PaymentsSheet({ inv, isOpen, onClose, startPaying }: Props) {
             </div>
             {displayEntries.map((entry, i) => {
               const isPaid = isPaidStatus(entry.status);
-              const s = STATUS_CONFIG[entryStatus(entry, instalmentStyle)] ?? STATUS_CONFIG.pending;
+              const statusKey = entryStatus(entry, instalmentStyle);
+              const s = STATUS_CONFIG[statusKey] ?? STATUS_CONFIG.pending;
+              // Part-paid: the badge says "Unpaid balance", so show what's left, not the full instalment
+              const paidSoFar = 'paidAmount' in entry ? (entry.paidAmount ?? 0) : 0;
+              const isPartPaid = statusKey === 'partially_paid' && paidSoFar > 0;
+              const balanceLeft =
+                ('balanceDue' in entry ? entry.balanceDue : undefined) ?? Math.max(0, entry.amount - paidSoFar);
               return (
                 <div
                   key={entry.id}
@@ -272,8 +278,14 @@ export function PaymentsSheet({ inv, isOpen, onClose, startPaying }: Props) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-foreground text-sm font-semibold">
-                        {entryLabel(entry, i, isSaveToOwn)} - {formatCurrency(entry.amount)}
+                        {entryLabel(entry, i, isSaveToOwn)} -{' '}
+                        {formatCurrency(isPartPaid ? balanceLeft : entry.amount)}
                       </p>
+                      {isPartPaid && (
+                        <p className="text-foreground/50 text-xs mt-0.5">
+                          Paid {formatCurrency(paidSoFar)} of {formatCurrency(entry.amount)}
+                        </p>
+                      )}
                       {(entry.paidAt ?? entry.dueDate) && (
                         <p className="text-foreground/50 text-xs mt-0.5">
                           {formatDate((entry.paidAt ?? entry.dueDate)!)}

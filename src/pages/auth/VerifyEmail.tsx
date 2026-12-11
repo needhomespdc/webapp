@@ -4,7 +4,7 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/useToast';
 import authApi from '@/api/auth.api';
-import { cn } from '@/lib/utils';
+import { cn, formatCountdown } from '@/lib/utils';
 
 const OTP_LENGTH = 6;
 
@@ -15,7 +15,8 @@ export default function VerifyEmail() {
 
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [isLoading, setIsLoading] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
+  // A code was just sent to reach this screen, so Resend waits out the 60 s countdown first
+  const [resendCooldown, setResendCooldown] = useState(60);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // Countdown timer for resend
@@ -144,7 +145,7 @@ export default function VerifyEmail() {
               disabled={resendCooldown > 0}
               className="text-accent font-semibold hover:underline disabled:opacity-40 disabled:no-underline"
             >
-              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend'}
+              {resendCooldown > 0 ? `Resend in ${formatCountdown(resendCooldown)}` : 'Resend'}
             </button>
           </p>
         </div>
