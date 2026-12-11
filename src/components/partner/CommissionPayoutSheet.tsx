@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/fetchClient';
 import { LottieLoader } from '@/components/shared/LottieLoader';
 import type { BankAccount } from '@/types';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
 
 const QUICK_AMOUNTS = [50_000, 100_000, 150_000, 200_000, 500_000];
 
@@ -300,6 +301,9 @@ export function CommissionPayoutSheet({
         </div>
 
         <PinBoxes value={pin} onChange={setPin} />
+        <div className="flex justify-center -mt-3">
+          <ForgotPinLink />
+        </div>
       </div>
 
       <div className="px-5 py-4 border-t border-foreground/10 shrink-0">

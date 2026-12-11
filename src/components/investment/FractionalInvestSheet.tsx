@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PinInput } from '@/components/shared/PinInput';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
 import { useQueryClient } from '@tanstack/react-query';
 import Lottie from '@/components/shared/LazyLottie';
 import {
@@ -399,9 +400,12 @@ export function FractionalInvestSheet({
         <PinInput value={pin} onChange={setPin} tone="violet" />
 
         {wallet?.hasTransactionPin ? (
-          <p className="text-foreground/30 text-xs mt-6 text-center">
-            Your PIN is encrypted and never stored on this device.
-          </p>
+          <>
+            <p className="text-foreground/30 text-xs mt-6 text-center">
+              Your PIN is encrypted and never stored on this device.
+            </p>
+            <ForgotPinLink tone="violet" className="mt-1" />
+          </>
         ) : (
           <>
             <p className="text-foreground/40 text-xs mt-6 text-center">

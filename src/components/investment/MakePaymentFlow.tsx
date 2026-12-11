@@ -11,6 +11,7 @@ import {
 import { DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PinInput } from '@/components/shared/PinInput';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
 import { PinSetModal } from '@/components/wallet/PinSetModal';
 import { usePayInstallment } from '@/hooks/useInvestment';
 import { useWallet } from '@/hooks/useWallet';
@@ -240,9 +241,12 @@ export function MakePaymentFlow({ inv, outstanding, suggested, onExit }: Props) 
             <p className="text-accent font-bold text-lg mb-8">{formatCurrency(amount)}</p>
             <PinInput value={pin} onChange={setPin} />
             {wallet?.hasTransactionPin ? (
-              <p className="text-foreground/40 text-xs mt-6 text-center">
-                Your PIN is encrypted and never stored on this device.
-              </p>
+              <>
+                <p className="text-foreground/40 text-xs mt-6 text-center">
+                  Your PIN is encrypted and never stored on this device.
+                </p>
+                <ForgotPinLink className="mt-1" />
+              </>
             ) : (
               <>
                 <p className="text-foreground/50 text-xs mt-6 text-center">You haven't set a transaction PIN yet.</p>

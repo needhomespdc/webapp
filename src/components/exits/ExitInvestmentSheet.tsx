@@ -15,8 +15,9 @@ import { ExitPropertyCard } from './ExitPropertyCard';
 import { SummaryRow } from './ExitDetailSheet';
 
 const CARD = 'bg-card border border-foreground/5 rounded-3xl';
-// Default exit fee from the API docs (admin-configurable); the final figure comes back on the exit
-const EXIT_FEE_RATE = 0.05;
+// The exit fee is admin-configurable: always show GET /exits/eligible's exitFeeRate, exitFee and
+// estimatedPayout, never a guessed rate (the boss, 22 Nov 2026). A dash shows until they arrive.
+const pct = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
 
 function Footer({ children }: { children: React.ReactNode }) {
   return <div className="bg-card px-4 pt-4 pb-5 shrink-0 space-y-3">{children}</div>;
@@ -51,8 +52,10 @@ export function ExitInvestmentSheet({ inv, open, onClose, onViewStatus }: Props)
   const blockedReason = eligibility && !eligibility.isEligible ? eligibility.ineligibilityReason : null;
 
   const gain = inv.currentValue - inv.totalInvested;
-  const fee = inv.currentValue * EXIT_FEE_RATE;
-  const payout = Math.max(0, inv.currentValue - fee);
+  const feeRate = eligibility?.exitFeeRate;
+  const fee = eligibility?.exitFee ?? (feeRate != null ? inv.currentValue * feeRate : undefined);
+  const payout = eligibility?.estimatedPayout ?? (fee != null ? Math.max(0, inv.currentValue - fee) : undefined);
+  const feeLabel = feeRate != null ? `Exit fee (${pct(feeRate)})` : 'Exit fee';
   const isSaveToOwn = inv.type === 'save_to_own';
   // Save-to-own: share paid off. Fractional: slots owned over the property's total shares
   const totalShares =
@@ -155,14 +158,14 @@ export function ExitInvestmentSheet({ inv, open, onClose, onViewStatus }: Props)
                 </>
               )}
               <SummaryRow
-                label={`Exit fee (${(EXIT_FEE_RATE * 100).toFixed(1)}%)`}
-                value={`-${formatCurrency(fee)}`}
+                label={feeLabel}
+                value={fee != null ? `-${formatCurrency(fee)}` : '—'}
                 info="Charged on the current value of your holding when you exit."
               />
               <div className="border-t border-foreground/10 mt-1 pt-1">
                 <SummaryRow
                   label={isSaveToOwn ? 'Est. Amount to be paid' : 'Estimate payout'}
-                  value={formatCurrency(payout)}
+                  value={payout != null ? formatCurrency(payout) : '—'}
                 />
               </div>
             </div>
@@ -233,11 +236,14 @@ export function ExitInvestmentSheet({ inv, open, onClose, onViewStatus }: Props)
               <DetailRow label={investedLabel} value={formatCurrency(inv.totalInvested)} />
               <DetailRow label="Ownership" value={ownership} />
               <DetailRow
-                label={`Exit fee (${(EXIT_FEE_RATE * 100).toFixed(1)}%)`}
-                value={formatCurrency(fee)}
+                label={feeLabel}
+                value={fee != null ? formatCurrency(fee) : '—'}
                 info="Charged on the current value of your holding when you exit."
               />
-              <DetailRow label="Est. Amount to be Paid" value={formatCurrency(submitted.amount ?? payout)} />
+              <DetailRow
+                label="Est. Amount to be Paid"
+                value={(submitted.amount ?? payout) != null ? formatCurrency(submitted.amount ?? payout!) : '—'}
+              />
             </div>
           </div>
           <Footer>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PinInput } from '@/components/shared/PinInput';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ForgotPinLink } from '@/components/wallet/ForgotPinModal';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Lottie from '@/components/shared/LazyLottie';
 import {
   RiArrowLeftLine,
@@ -11,6 +12,8 @@ import {
   RiFingerprint2Line,
   RiShieldCheckLine,
   RiInformationLine,
+  RiSubtractLine,
+  RiAddLine,
 } from 'react-icons/ri';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -18,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { cn, formatCurrency } from '@/lib/utils';
 import { api, ApiError } from '@/lib/fetchClient';
 import { walletApi } from '@/api/wallet.api';
+import { propertiesApi } from '@/api/properties.api';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { queryKeys } from '@/lib/queryKeys';
 import { useWallet } from '@/hooks/useWallet';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -27,6 +32,12 @@ import type { Property, Investment, ApiResponse } from '@/types';
 
 type Step = 'savings' | 'terms' | 'payment' | 'pin' | 'processing';
 type PayFrequency = 'daily' | 'weekly' | 'monthly';
+
+// paymentDuration counts payments of the chosen frequency: daily 30 = 30 days, monthly 12 = 12 months
+const DURATION_UNIT: Record<PayFrequency, string> = { daily: 'day', weekly: 'week', monthly: 'month' };
+const durationLabel = (n: number, f: PayFrequency) => `${n} ${DURATION_UNIT[f]}${n === 1 ? '' : 's'}`;
+// The preview lists duration options per frequency under these keys
+const OPTIONS_KEY = { daily: 'days', weekly: 'weeks', monthly: 'months' } as const;
 
 const TERMS_SECTIONS = [
   {
@@ -74,6 +85,7 @@ export function SaveToOwnSheet({
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState<Step>('savings');
+  const [quantity, setQuantity] = useState(1);
   const [savingsAmountInput, setSavingsAmountInput] = useState('');
   const [frequency, setFrequency] = useState<PayFrequency>('monthly');
   const [selectedDuration, setSelectedDuration] = useState(6);
@@ -93,30 +105,67 @@ export function SaveToOwnSheet({
     (config.legalFee as number | undefined) ?? (property.managementFees?.total ?? 0);
   const legalFeeLabel =
     property.managementFees?.items?.[0]?.label ?? 'Legal Fee';
+  // Totals and duration options for the chosen quantity
+  const { data: basePreview } = useQuery({
+    queryKey: ['save-to-own-preview', property.id, quantity],
+    queryFn: () => propertiesApi.saveToOwnCheckoutPreview(property.id, { quantity }),
+    enabled: open,
+    staleTime: 30_000,
+  });
+
   // Memoised: a fresh [3, 6, 12] array on every render made the callbacks below re-create each time
+  const previewDurations = basePreview?.availableDurationOptions?.[OPTIONS_KEY[frequency]];
   const durationOptions = useMemo(
     () =>
+      (previewDurations?.length ? previewDurations : undefined) ??
       (config.durationOptions as number[] | undefined) ??
       (config.reservationDurations as number[] | undefined) ??
       [3, 6, 12],
-    [config.durationOptions, config.reservationDurations]
+    [previewDurations, config.durationOptions, config.reservationDurations]
   );
 
+  // Keep the selected duration valid when the frequency or the listing's options change
   useEffect(() => {
-    if (durationOptions.length > 0) {
+    if (durationOptions.length > 0 && !durationOptions.includes(selectedDuration)) {
       setSelectedDuration(durationOptions[Math.floor(durationOptions.length / 2)] ?? durationOptions[0]);
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [durationOptions, selectedDuration]);
 
-  const totalPayable = pricePerUnit + legalFee;
+  const maxUnits = basePreview?.unitsAvailable ?? Infinity;
+  const totalPayable = basePreview?.totalPayable ?? (pricePerUnit + legalFee) * quantity;
   const displaySavingsAmount = savingsAmountInput ? parseInt(savingsAmountInput, 10).toLocaleString('en-NG') : '';
   const savingsAmount = Math.min(
     Math.max(0, parseInt(savingsAmountInput, 10) || 0),
     totalPayable
   );
-  const remaining = totalPayable - savingsAmount;
+
+  // Recurring amount from the backend, refetched once typing pauses
+  const debouncedAmount = useDebouncedValue(savingsAmount, 400);
+  const {
+    data: installmentPreview,
+    error: installmentError,
+  } = useQuery({
+    queryKey: ['save-to-own-preview', property.id, quantity, frequency, selectedDuration, debouncedAmount],
+    queryFn: () =>
+      propertiesApi.saveToOwnCheckoutPreview(property.id, {
+        quantity,
+        paymentFrequency: frequency,
+        paymentDuration: selectedDuration,
+        initialPaymentAmount: debouncedAmount,
+      }),
+    enabled: open && debouncedAmount > 0 && durationOptions.includes(selectedDuration),
+    staleTime: 30_000,
+    retry: false,
+  });
+  // Only trust the backend numbers once they match what's on screen
+  const previewMatches = installmentPreview != null && debouncedAmount === savingsAmount;
+  const remaining = (previewMatches ? installmentPreview.remainingBalance : null) ?? totalPayable - savingsAmount;
   const intervalCount = selectedDuration;
-  const paymentPerInterval = intervalCount > 0 ? Math.round(remaining / intervalCount) : 0;
+  const paymentPerInterval =
+    (previewMatches ? installmentPreview.recurringAmount : null) ??
+    (intervalCount > 0 ? Math.round(remaining / intervalCount) : 0);
+  const previewErrorMessage =
+    debouncedAmount === savingsAmount && installmentError instanceof ApiError ? installmentError.message : null;
   const chargedNow = savingsAmount;
   const displayTotal = formatCurrency(chargedNow);
 
@@ -134,8 +183,9 @@ export function SaveToOwnSheet({
       propertyId: string;
       quantity: number;
       transactionPin: string;
-      paymentFrequency?: string;
-      paymentDuration?: number;
+      paymentFrequency: string;
+      paymentDuration: number;
+      initialPaymentAmount: number;
     }) => api.post<ApiResponse<Investment>>('/investments', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.investments.all });
@@ -145,6 +195,7 @@ export function SaveToOwnSheet({
 
   const resetState = useCallback(() => {
     setStep('savings');
+    setQuantity(1);
     setSavingsAmountInput('');
     setFrequency('monthly');
     setSelectedDuration(durationOptions[Math.floor(durationOptions.length / 2)] ?? durationOptions[0] ?? 6);
@@ -194,12 +245,12 @@ export function SaveToOwnSheet({
     checkoutMutation.mutate(
       {
         propertyId: property.id,
-        quantity: 1,
+        quantity,
         transactionPin: pin.replace(/\s/g, ''),
-        // The API accepts only propertyId, quantity, transactionPin, paymentFrequency and paymentDuration
-        // (400 "should not exist" otherwise); it works out the first payment itself
+        // Body as given by the backend (26 Nov 2026)
         paymentFrequency: frequency,
         paymentDuration: selectedDuration,
+        initialPaymentAmount: savingsAmount,
       },
       {
         onSuccess: (res) => {
@@ -242,8 +293,37 @@ export function SaveToOwnSheet({
             </div>
             <p className="text-foreground/50 text-xs mt-1">
               Price per unit:{' '}
-              <span className="text-blue-500 font-semibold">{formatCurrency(pricePerUnit)}</span>
+              <span className="text-blue-500 font-semibold">{formatCurrency(basePreview?.unitPrice ?? pricePerUnit)}</span>
             </p>
+          </div>
+        </div>
+
+        {/* Quantity selector */}
+        <div className="flex items-center justify-between gap-4 bg-foreground/5 border border-foreground/10 rounded-2xl px-4 py-3">
+          <div>
+            <p className="text-foreground font-medium text-sm">Units</p>
+            {basePreview?.unitsAvailable != null && (
+              <p className="text-foreground/40 text-xs mt-0.5">{basePreview.unitsAvailable} available</p>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              disabled={quantity <= 1}
+              aria-label="Fewer units"
+              className="w-11 h-11 rounded-full bg-foreground/10 flex items-center justify-center text-foreground/70 hover:bg-foreground/20 transition-colors disabled:opacity-30"
+            >
+              <RiSubtractLine className="h-5 w-5" />
+            </button>
+            <span className="text-foreground text-lg font-bold w-6 text-center">{quantity}</span>
+            <button
+              onClick={() => setQuantity((q) => Math.min(maxUnits, q + 1))}
+              disabled={quantity >= maxUnits}
+              aria-label="More units"
+              className="w-11 h-11 rounded-full bg-blue-500/15 flex items-center justify-center text-blue-500 hover:bg-blue-500/25 transition-colors disabled:opacity-30"
+            >
+              <RiAddLine className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
@@ -263,6 +343,9 @@ export function SaveToOwnSheet({
               className="flex-1 bg-transparent text-foreground font-bold text-2xl focus:outline-none min-w-0"
             />
           </div>
+          {previewErrorMessage && (
+            <p className="text-red-400 text-xs mt-1.5 px-1">{previewErrorMessage}</p>
+          )}
           <div className="flex items-center justify-between mt-1.5 px-1">
             <p className="text-foreground/40 text-xs">Up to {formatCurrency(totalPayable)}</p>
             <button
@@ -311,7 +394,7 @@ export function SaveToOwnSheet({
                     : 'border-foreground/20 text-foreground/50 hover:border-foreground/40'
                 )}
               >
-                {months} Months
+                {durationLabel(months, frequency)}
               </button>
             ))}
           </div>
@@ -325,7 +408,7 @@ export function SaveToOwnSheet({
               <span className="text-blue-500 font-bold">
                 {formatCurrency(paymentPerInterval)} {frequency}
               </span>{' '}
-              for {selectedDuration} months.
+              for {durationLabel(selectedDuration, frequency)}.
             </p>
           </div>
         )}
@@ -336,13 +419,19 @@ export function SaveToOwnSheet({
             <p className="text-foreground font-semibold text-sm">Breakdown</p>
           </div>
           <div className="flex items-center justify-between px-4 py-3 text-sm border-b border-foreground/10">
-            <span className="text-foreground/60">Price per unit</span>
-            <span className="text-foreground font-medium">{formatCurrency(pricePerUnit)}</span>
+            <span className="text-foreground/60">
+              {quantity > 1 ? `Price (${quantity} units)` : 'Price per unit'}
+            </span>
+            <span className="text-foreground font-medium">
+              {formatCurrency(basePreview?.propertyPrice ?? pricePerUnit * quantity)}
+            </span>
           </div>
-          {legalFee > 0 && (
+          {(basePreview?.managementFee ?? legalFee) > 0 && (
             <div className="flex items-center justify-between px-4 py-3 text-sm border-b border-foreground/10">
               <span className="text-foreground/60">{legalFeeLabel}</span>
-              <span className="text-foreground font-medium">{formatCurrency(legalFee)}</span>
+              <span className="text-foreground font-medium">
+                {formatCurrency(basePreview?.managementFee ?? legalFee * quantity)}
+              </span>
             </div>
           )}
           <div className="flex items-center justify-between px-4 py-3 text-sm border-b border-foreground/10">
@@ -374,7 +463,7 @@ export function SaveToOwnSheet({
         <Button
           className="w-full h-12 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl"
           onClick={() => setStep('terms')}
-          disabled={savingsAmount <= 0}
+          disabled={savingsAmount <= 0 || !!previewErrorMessage}
         >
           Start saving
           <RiArrowRightSLine className="h-5 w-5 ml-1" />
@@ -518,9 +607,12 @@ export function SaveToOwnSheet({
         <PinInput value={pin} onChange={setPin} tone="blue" />
 
         {wallet?.hasTransactionPin ? (
-          <p className="text-foreground/30 text-xs mt-6 text-center">
-            Your PIN is encrypted and never stored on this device.
-          </p>
+          <>
+            <p className="text-foreground/30 text-xs mt-6 text-center">
+              Your PIN is encrypted and never stored on this device.
+            </p>
+            <ForgotPinLink tone="blue" className="mt-1" />
+          </>
         ) : (
           <>
             <p className="text-foreground/40 text-xs mt-6 text-center">

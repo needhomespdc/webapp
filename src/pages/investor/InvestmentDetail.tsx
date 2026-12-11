@@ -37,6 +37,7 @@ import {
 } from 'react-icons/ri';
 import { useInvestmentDetail } from '@/hooks/useInvestment';
 import { useEligibleResales } from '@/hooks/useResales';
+import { useEligibleBuybacks } from '@/hooks/useBuybacks';
 import { investmentsApi } from '@/api/investments.api';
 import { formatCurrency, formatDate, whatsappLink, openFileInNewTab } from '@/lib/utils';
 import { cn } from '@/lib/utils';
@@ -906,6 +907,9 @@ function ActionBar({
   // Resell follows the backend's eligibility list (GET /resales/eligible), checked before the tap
   const { eligible, isLoading: eligibleLoading } = useEligibleResales();
   const resale = eligible.find((e) => e.investmentId === inv.id);
+  // Buy back follows GET /buybacks/eligible too (fully paid, listing allows it, nothing else open)
+  const { eligible: buybackEligible, isLoading: buybackLoading } = useEligibleBuybacks();
+  const buyback = buybackEligible.find((e) => e.investmentId === inv.id);
 
   // Save-to-own (Oct 2026 design): Save Now plus an outline Exit
   if (inv.type === 'save_to_own') {
@@ -971,12 +975,15 @@ function ActionBar({
         <div className="max-w-screen-sm mx-auto">
           <Button
             variant="outline"
-            disabled={!canAct}
+            disabled={!canAct || !buyback?.isEligible}
             onClick={onBuyBack}
             className="w-full h-12 rounded-xl font-semibold border-accent text-accent bg-transparent hover:bg-accent/10 hover:text-accent"
           >
-            Buy Back
+            {buybackLoading ? 'Checking…' : 'Buy Back'}
           </Button>
+          {buyback?.ineligibilityReason && (
+            <p className="text-foreground/40 text-xs text-center mt-1.5">{buyback.ineligibilityReason}</p>
+          )}
         </div>
       )}
     </div>

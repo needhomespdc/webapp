@@ -5,6 +5,7 @@ export interface RegisterIndividualPayload {
   role: 'investor';
   investorType: 'individual';
   firstName: string;
+  middleName?: string;
   lastName: string;
   email: string;
   phone: string;
@@ -17,8 +18,14 @@ export interface RegisterCorporatePayload {
   role: 'investor';
   investorType: 'corporate';
   companyName: string;
+  companyRegistrationNumber: string;
+  natureOfBusiness: string;
   email: string;
   phone: string;
+  contactPersonFullName: string;
+  contactPersonEmail: string;
+  contactPersonPhone: string;
+  contactPersonJobRole: string;
   password: string;
   confirmPassword: string;
 }
@@ -135,6 +142,10 @@ const authApi = {
 
   setSecurityQuestions: (payload: SetSecurityQuestionsPayload) =>
     api.put<ApiResponse<null>>('/auth/security/questions', payload),
+
+  // Unlocks POST /wallet/transaction-pin/reset; 3 failures block PIN changes until an admin reset
+  verifySecurityQuestionsForPinReset: (payload: { answerOne: string; answerTwo: string }) =>
+    api.post<ApiResponse<null>>('/auth/security/questions/verify-for-pin-reset', payload),
 
   setBiometric: (payload: { enabled: boolean }) =>
     api.patch<ApiResponse<null>>('/auth/security/biometric', payload),
