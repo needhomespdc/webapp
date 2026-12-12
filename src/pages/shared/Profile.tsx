@@ -22,6 +22,7 @@ import {
   RiLinksLine,
   RiMoneyDollarBoxLine,
   RiDeleteBinLine,
+  RiLoader4Line,
   RiNotification3Line,
 } from 'react-icons/ri';
 import { useCountryData } from '@/hooks/useCountryData';
@@ -322,13 +323,20 @@ export default function Profile() {
         <div className="flex items-center gap-4 flex-wrap">
           {/* Avatar with pen overlay */}
           <div className="relative shrink-0">
-            <div className="w-24 h-24 rounded-full bg-accent/80 ring-4 ring-white/10 flex items-center justify-center text-white text-3xl font-bold shadow-lg overflow-hidden">
+            <div className="relative w-24 h-24 rounded-full bg-accent/80 ring-4 ring-white/10 flex items-center justify-center text-white text-3xl font-bold shadow-lg overflow-hidden">
               {user.profilePictureUrl ? (
                 <img src={user.profilePictureUrl} alt={displayName} className="w-full h-full object-cover" />
-              ) : isUploadingAvatar ? (
-                <span className="text-sm text-white/60">...</span>
               ) : (
                 initials
+              )}
+              {(isUploadingAvatar || isRemovingAvatar) && (
+                <div
+                  role="status"
+                  aria-label={isUploadingAvatar ? 'Uploading photo' : 'Removing photo'}
+                  className="absolute inset-0 flex items-center justify-center bg-black/50"
+                >
+                  <RiLoader4Line className="text-white text-3xl animate-spin" />
+                </div>
               )}
             </div>
             <button
