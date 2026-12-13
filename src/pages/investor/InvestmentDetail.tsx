@@ -911,8 +911,10 @@ function ActionBar({
   const { eligible: buybackEligible, isLoading: buybackLoading } = useEligibleBuybacks();
   const buyback = buybackEligible.find((e) => e.investmentId === inv.id);
 
-  // Save-to-own (Oct 2026 design): Save Now plus an outline Exit
+  // Save-to-own (Oct 2026 design): Save Now plus an outline Exit. Resale is only allowed once the plan
+  // is fully paid (PM, Dec 2026), so Save Now turns into Resell then, still gated by /resales/eligible
   if (inv.type === 'save_to_own') {
+    const fullyPaid = inv.status === 'completed' || inv.progressPercent >= 100;
     return (
       <div className="fixed bottom-0 left-0 right-0 lg:left-64 z-30 bg-background/95 backdrop-blur-md border-t border-foreground/10 px-4 py-3">
         <div className="flex items-center gap-2 max-w-screen-sm mx-auto">
@@ -924,12 +926,22 @@ function ActionBar({
           >
             Exit
           </Button>
-          <Button
-            className="flex-1 h-12 rounded-xl font-semibold text-white border-0 bg-accent hover:bg-accent/90"
-            onClick={onSaveNow}
-          >
-            Save Now
-          </Button>
+          {fullyPaid ? (
+            <Button
+              className="flex-1 h-12 rounded-xl font-semibold text-white border-0 bg-accent hover:bg-accent/90"
+              disabled={!resale?.isEligible}
+              onClick={() => navigate(`/investor/resales?resell=${inv.id}`)}
+            >
+              {eligibleLoading ? 'Checking…' : 'Resell'}
+            </Button>
+          ) : (
+            <Button
+              className="flex-1 h-12 rounded-xl font-semibold text-white border-0 bg-accent hover:bg-accent/90"
+              onClick={onSaveNow}
+            >
+              Save Now
+            </Button>
+          )}
         </div>
       </div>
     );

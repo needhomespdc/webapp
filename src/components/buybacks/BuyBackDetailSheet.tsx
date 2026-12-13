@@ -13,7 +13,7 @@ import { ApiError } from '@/lib/fetchClient';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import type { BuybackDetail } from '@/api/buybacks.api';
-import { buybackAmounts, buybackStatusKey, type StatusKey } from './buyback';
+import { buybackAmounts, buybackFeeLabel, buybackStatusKey, type StatusKey } from './buyback';
 
 const CARD = 'bg-card border border-foreground/5 rounded-3xl';
 const PILL = 'text-sm font-medium px-4 py-1 rounded-full min-w-[8rem] text-center';
@@ -116,8 +116,8 @@ function Body({ b, onClose }: { b: BuybackDetail; onClose: () => void }) {
         <DetailRow label="Quantity" value={plots(b).replace(/^\d+ p/, (m) => m.toUpperCase())} />
         <DetailRow label="Proposed Buy Back Price" value={formatCurrency(b.proposedPrice ?? price)} />
         <DetailRow
-          label={`Processing fee (${(feeRate * 100).toFixed(1)}%)`}
-          value={formatCurrency(fee)}
+          label={buybackFeeLabel(feeRate)}
+          value={fee != null ? formatCurrency(fee) : 'Set by NeedHomes'}
           info="Deducted from the agreed buy back amount."
         />
         <DetailRow

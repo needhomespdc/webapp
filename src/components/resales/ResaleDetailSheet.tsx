@@ -208,9 +208,14 @@ function ResaleDetailBody({
         <DetailRow label="Reference" value={resale.reference} />
         {resale.investmentTypeLabel && <DetailRow label="Investment type" value={resale.investmentTypeLabel} />}
         <DetailRow label="Quantity" value={unitsLabel(resale)} />
+        {/* New listings are at one price (the valuation); older ones may still carry a range */}
         <DetailRow
-          label="Price range"
-          value={`${formatCurrency(resale.minPricePerUnit)} - ${formatCurrency(resale.maxPricePerUnit)}`}
+          label={resale.minPricePerUnit === resale.maxPricePerUnit ? 'Price per unit' : 'Price range'}
+          value={
+            resale.minPricePerUnit === resale.maxPricePerUnit
+              ? formatCurrency(resale.minPricePerUnit)
+              : `${formatCurrency(resale.minPricePerUnit)} - ${formatCurrency(resale.maxPricePerUnit)}`
+          }
         />
         {fin && (
           <>
