@@ -144,27 +144,6 @@ function InvCard({ inv, selected, onSelect }: { inv: EligibleInvestment; selecte
   );
 }
 
-// ─── Price input ──────────────────────────────────────────────────────────────
-
-function PriceInput({ label, value, onChange }: { label: string; value: string; onChange: (raw: string) => void }) {
-  return (
-    <label className="block">
-      <span className="text-foreground text-sm">{label}</span>
-      <div className="mt-2 bg-foreground/5 border border-foreground/10 rounded-2xl flex items-center h-16 px-4 focus-within:border-accent">
-        <span className="text-foreground font-bold text-2xl">₦</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          placeholder="0"
-          value={value}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-          className="flex-1 min-w-0 bg-transparent text-foreground font-bold text-2xl outline-none placeholder:text-foreground/25"
-        />
-      </div>
-    </label>
-  );
-}
-
 // ─── Footer ───────────────────────────────────────────────────────────────────
 
 function Footer({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
@@ -201,8 +180,6 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
   const [step, setStep] = useState<Step>('select');
   const [selectedInv, setSelectedInv] = useState<EligibleInvestment | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
   const [agreed, setAgreed] = useState(false);
   // True when opened on a preselected investment: only Set price and Review are shown
   const [direct, setDirect] = useState(false);
@@ -217,8 +194,6 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
     setStep('select');
     setSelectedInv(null);
     setQuantity(1);
-    setMinPrice('');
-    setMaxPrice('');
     setAgreed(false);
     setDirect(false);
     setPreselectHandled(false);
@@ -239,14 +214,9 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
   const count = (n: number) => countLabel(n, noun);
   const currentValuePerUnit = selectedInv ? Math.floor(selectedInv.currentValue / Math.max(ownedQty, 1)) : 0;
 
-  const numMin = parseInt(minPrice, 10) || 0;
-  const numMax = parseInt(maxPrice, 10) || 0;
-
   const goToSetPrice = (inv: EligibleInvestment) => {
     setSelectedInv(inv);
     setQuantity(1);
-    setMinPrice('');
-    setMaxPrice(String(Math.floor(inv.currentValue / Math.max(inv.quantityOwned, 1))));
     setStep('set-price');
   };
 
@@ -268,20 +238,17 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
     }
   }, [open, preselectedId, eligibleLoading, eligible, preselectHandled]);
 
-  const handlePriceContinue = () => {
-    if (!numMin || !numMax) { toast.error('Enter both min and max price'); return; }
-    if (numMin > numMax) { toast.error('Min price cannot exceed max price'); return; }
-    if (numMax > currentValuePerUnit) {
-      toast.error(`Max price cannot exceed current value per unit (${formatCurrency(currentValuePerUnit)})`);
-      return;
-    }
-    setStep('review');
-  };
-
   const handleSubmit = () => {
     if (!selectedInv || !agreed) { toast.error('Please accept the terms'); return; }
     createMutation.mutate(
-      { investmentId: selectedInv.investmentId, quantity, minPricePerUnit: numMin, maxPricePerUnit: numMax, termsAccepted: true },
+      // The API takes a range; both ends are the current valuation
+      {
+        investmentId: selectedInv.investmentId,
+        quantity,
+        minPricePerUnit: currentValuePerUnit,
+        maxPricePerUnit: currentValuePerUnit,
+        termsAccepted: true,
+      },
       {
         onSuccess: (res) => {
           const raw = res as unknown as Record<string, unknown>;
@@ -293,14 +260,6 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
       },
     );
   };
-
-  const display = (raw: string, n: number) => (raw ? n.toLocaleString('en-NG') : '');
-  const priceRangeDisplay =
-    minPrice && maxPrice
-      ? numMin === numMax
-        ? formatCurrency(numMin)
-        : `${formatCurrency(numMin)} - ${formatCurrency(numMax)}`
-      : '—';
 
   const body = (
     <>
@@ -399,34 +358,22 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
               </div>
             </div>
 
-            {/* Price range */}
-            <div className="space-y-4">
-              <div>
-                <p className="text-foreground font-bold text-base">Set your price range per {noun}</p>
-                <p className="text-foreground/50 text-sm mt-1">
-                  Enter the minimum and maximum price you are willing to accept
-                </p>
+            {/* Price: fixed at the current valuation (PM, Dec 2026: resale can't go below it) */}
+            <div>
+              <p className="text-foreground font-bold text-base">Resale price per {noun}</p>
+              <p className="text-foreground/50 text-sm mt-1">
+                Resales are listed at the property's current valuation
+              </p>
+              <div className="mt-3 bg-foreground/5 border border-foreground/10 rounded-2xl flex items-center h-16 px-4">
+                <span className="text-foreground font-bold text-2xl">{formatCurrency(currentValuePerUnit)}</span>
               </div>
-              <PriceInput label={`Minimum price per ${noun}`} value={display(minPrice, numMin)} onChange={setMinPrice} />
-              <div>
-                <PriceInput label={`Maximum price per ${noun}`} value={display(maxPrice, numMax)} onChange={setMaxPrice} />
-                <p className="text-foreground/50 text-sm mt-2">
-                  Maximum allowed per {noun}: <span className="font-bold">{formatCurrency(currentValuePerUnit)}</span>
-                </p>
-                {maxPrice && numMax > currentValuePerUnit && (
-                  <p className="text-red-600 dark:text-red-400 text-xs mt-1">Max price cannot exceed current value per {noun}.</p>
-                )}
-                {minPrice && maxPrice && numMin > numMax && (
-                  <p className="text-red-600 dark:text-red-400 text-xs mt-1">Min price cannot exceed max price.</p>
-                )}
-              </div>
+              <p className="text-foreground/50 text-sm mt-2">
+                Total for {count(quantity)}:{' '}
+                <span className="font-bold">{formatCurrency(currentValuePerUnit * quantity)}</span>
+              </p>
             </div>
           </div>
-          <Footer
-            label="Continue to Review"
-            onClick={handlePriceContinue}
-            disabled={!numMin || !numMax || numMin > numMax || numMax > currentValuePerUnit}
-          />
+          <Footer label="Continue to Review" onClick={() => setStep('review')} disabled={!currentValuePerUnit} />
         </>
       )}
 
@@ -445,7 +392,7 @@ export function CreateResaleSheet({ open, onOpenChange, preselectedId, eligible,
               <p className="text-foreground font-bold text-base mb-1">Resale Details</p>
               {[
                 { label: 'Quantity to Resell', value: count(quantity) },
-                { label: 'Price Range per unit', value: priceRangeDisplay },
+                { label: `Price per ${noun}`, value: formatCurrency(currentValuePerUnit) },
                 { label: 'Investment Type', value: selectedInv.investmentTypeLabel },
               ].map((row) => (
                 <div

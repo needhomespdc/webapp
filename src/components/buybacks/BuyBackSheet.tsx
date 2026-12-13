@@ -23,7 +23,7 @@ import { formatCurrency, cn } from '@/lib/utils';
 import type { Investment } from '@/types';
 import type { BuybackDetail } from '@/api/buybacks.api';
 import { DetailRow } from './BuyBackDetailSheet';
-import { BUYBACK_FEE_RATE, buybackAmounts } from './buyback';
+import { buybackAmounts, buybackFeeLabel } from './buyback';
 
 const CARD = 'bg-card border border-foreground/5 rounded-3xl';
 type Step = 'request' | 'review' | 'submitted';
@@ -120,6 +120,9 @@ export function BuyBackSheet({ inv, open, onClose, onViewStatus }: Props) {
   const [submitted, setSubmitted] = useState<BuybackDetail | null>(null);
 
   const price = parseInt(priceInput, 10) || 0;
+  // PM (Dec 2026): the buy back price can't be lower than the property's current value
+  const minPrice = Math.round(valuePerPlot * quantity);
+  const belowValue = price < minPrice;
 
   const reset = () => {
     setStep('request');
@@ -157,7 +160,6 @@ export function BuyBackSheet({ inv, open, onClose, onViewStatus }: Props) {
     investmentTypeLabel: inv.typeLabel,
     quantity,
     proposedPrice: price,
-    processingFeeRate: BUYBACK_FEE_RATE,
     ...submitted,
   };
 
@@ -230,13 +232,16 @@ export function BuyBackSheet({ inv, open, onClose, onViewStatus }: Props) {
                   className="flex-1 min-w-0 bg-transparent text-foreground font-bold text-2xl outline-none placeholder:text-foreground/25"
                 />
               </div>
+              <p className={cn('text-xs mt-2', belowValue ? 'text-red-600 dark:text-red-400' : 'text-foreground/50')}>
+                Minimum {formatCurrency(minPrice)}, the current value of {plotsLabel(quantity)}.
+              </p>
             </label>
           </div>
           <Footer>
             <Button
               className="w-full h-14 bg-accent hover:bg-accent/90 text-white font-semibold rounded-2xl text-base"
               onClick={() => setStep('review')}
-              disabled={price <= 0}
+              disabled={price <= 0 || belowValue}
             >
               Continue to Review
             </Button>
@@ -313,8 +318,10 @@ export function BuyBackSheet({ inv, open, onClose, onViewStatus }: Props) {
               <DetailRow label="Quantity" value={PlotsTitle(result.quantity ?? quantity)} />
               <DetailRow label="Proposed Buy Back Price" value={formatCurrency(result.proposedPrice ?? price)} />
               <DetailRow
-                label={`Processing fee (${(buybackAmounts(result).feeRate * 100).toFixed(1)}%)`}
-                value={formatCurrency(buybackAmounts(result).fee)}
+                label={buybackFeeLabel(buybackAmounts(result).feeRate)}
+                value={
+                  buybackAmounts(result).fee != null ? formatCurrency(buybackAmounts(result).fee!) : 'Set by NeedHomes'
+                }
                 info="Deducted from the agreed buy back amount."
               />
             </div>
