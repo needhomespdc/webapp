@@ -23,7 +23,7 @@ export const notificationsApi = {
 
   markAllRead: (): Promise<ApiResponse<null>> => api.post<ApiResponse<null>>('/notifications/read-all'),
 
-  getPreferences: (): Promise<ApiResponse<Record<string, boolean>>> =>
+  getPreferences: (): Promise<unknown> =>
     api.get('/notifications/preferences'),
 
   updatePreferences: (preferences: Record<string, boolean>): Promise<ApiResponse<null>> =>

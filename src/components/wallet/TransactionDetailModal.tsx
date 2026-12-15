@@ -20,6 +20,7 @@ import { formatCurrency, formatDate, openFileInNewTab } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/fetchClient';
 import type { Transaction } from '@/types';
+import { TransactionStatusBadge } from '@/components/wallet/TransactionStatusBadge';
 
 interface TransactionDetailModalProps {
   transactionId: string | null;
@@ -127,12 +128,7 @@ export function TransactionDetailModal({ transactionId, onClose }: TransactionDe
                 <p className="text-base font-semibold text-foreground">{tx.title}</p>
                 <div className="flex items-center flex-wrap justify-center gap-2 mt-1">
                   {tx.subtitle && <p className="text-sm text-foreground/50 max-w-xs">{tx.subtitle}</p>}
-                  <span className={cn(
-                    'text-[10px] font-semibold px-2 py-0.5 rounded-full',
-                    tx.isCredit ? 'bg-green-600/15 text-green-400' : 'bg-accent/15 text-accent'
-                  )}>
-                    {tx.isCredit ? 'Money In' : 'Money Out'}
-                  </span>
+                  <TransactionStatusBadge status={tx.status} label={tx.statusLabel} className="px-2" />
                 </div>
               </div>
 
