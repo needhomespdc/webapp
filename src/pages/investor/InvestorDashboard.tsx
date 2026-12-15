@@ -14,6 +14,7 @@ import { usePortfolioPerformance, useInvestmentList } from '@/hooks/useInvestmen
 import { useWallet, useWalletTransactions } from '@/hooks/useWallet';
 import { cn, formatCurrency, formatRelativeDate } from '@/lib/utils';
 import { ownedLabel } from '@/components/investment/modelBadge';
+import { TransactionStatusBadge } from '@/components/wallet/TransactionStatusBadge';
 import { CurrencyDisplay } from '@/components/shared/CurrencyDisplay';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -380,11 +381,7 @@ export default function InvestorDashboard() {
                   <p className="text-foreground text-sm font-medium truncate">{tx.title}</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <p className="text-foreground/50 text-xs truncate min-w-0">{tx.subtitle}</p>
-                    <span className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                      tx.isCredit ? 'bg-green-600/15 text-green-400' : 'bg-accent/15 text-accent'
-                    }`}>
-                      {tx.isCredit ? 'Money In' : 'Money Out'}
-                    </span>
+                    <TransactionStatusBadge status={tx.status} label={tx.statusLabel} />
                   </div>
                 </div>
                 <div className="text-right shrink-0">

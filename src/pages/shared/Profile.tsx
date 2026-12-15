@@ -79,9 +79,8 @@ const KYC_STATUS_LABEL: Record<string, string> = {
 };
 
 // Notification settings, matching the mobile app's "Manage Alerts" screen (groups, labels, defaults).
-// Keys confirmed in the API docs / Postman collection: investment_updates, payout_received,
-// security_alerts, payment_reminders. The others follow the same naming and still need confirming
-// against the mobile app / backend. A key missing from the API response uses its default.
+// Keys match the ids returned by GET /notifications/preferences (checked against the live API).
+// A key missing from the API response uses its default.
 type NotificationSetting = { key: string; label: string; desc: string; defaultOn: boolean };
 const NOTIFICATION_SETTING_GROUPS: { title: string; settings: NotificationSetting[] }[] = [
   {
@@ -96,9 +95,9 @@ const NOTIFICATION_SETTING_GROUPS: { title: string; settings: NotificationSettin
     title: 'Investments',
     settings: [
       { key: 'investment_updates', label: 'Investment Updates', desc: 'Project progress and portfolio changes', defaultOn: true },
-      { key: 'payout_received', label: 'Payouts & Returns', desc: 'Dividends, resale proceeds, and earnings', defaultOn: true },
+      { key: 'payouts_returns', label: 'Payouts & Returns', desc: 'Dividends, resale proceeds, and earnings', defaultOn: true },
       { key: 'new_listings', label: 'New Listings', desc: 'Properties open for investment', defaultOn: true },
-      { key: 'project_milestones', label: 'Project Milestones', desc: 'Construction and development milestones', defaultOn: true },
+      { key: 'milestones', label: 'Project Milestones', desc: 'Construction and development milestones', defaultOn: true },
       { key: 'payment_reminders', label: 'Payment Reminders', desc: 'Upcoming and overdue installment payments', defaultOn: true },
       { key: 'wallet_activity', label: 'Wallet Activity', desc: 'Funding and withdrawal updates', defaultOn: true },
     ],
@@ -114,6 +113,20 @@ const NOTIFICATION_SETTING_GROUPS: { title: string; settings: NotificationSettin
   },
 ];
 const ALL_NOTIFICATION_SETTINGS = NOTIFICATION_SETTING_GROUPS.flatMap((g) => g.settings);
+
+// The API returns { sections: [{ title, preferences: [{ id, enabled }] }] }; flatten it to { id: enabled }
+type NotificationPrefsResponse = {
+  sections?: { title: string; preferences: { id: string; enabled: boolean }[] }[];
+};
+function toPrefsMap(res: NotificationPrefsResponse | Record<string, boolean> | null | undefined): Record<string, boolean> {
+  if (!res) return {};
+  if (Array.isArray((res as NotificationPrefsResponse).sections)) {
+    return Object.fromEntries(
+      (res as NotificationPrefsResponse).sections!.flatMap((s) => s.preferences ?? []).map((p) => [p.id, p.enabled])
+    );
+  }
+  return res as Record<string, boolean>;
+}
 
 export default function Profile() {
   const { user, logout, updateProfile } = useAuth();
@@ -237,7 +250,7 @@ export default function Profile() {
   const prefsQueryKey = ['notifications', 'preferences'] as const;
   const { data: notificationPrefs, isLoading: prefsLoading, isError: prefsError } = useQuery({
     queryKey: prefsQueryKey,
-    queryFn: async () => unwrapEnvelope<Record<string, boolean>>(await notificationsApi.getPreferences()) ?? {},
+    queryFn: async () => toPrefsMap(unwrapEnvelope<NotificationPrefsResponse>(await notificationsApi.getPreferences())),
     enabled: notificationSettingsOpen,
   });
   const updatePrefsMutation = useMutation({

@@ -44,6 +44,7 @@ import { TopUpSuccessSheet } from '@/components/wallet/TopUpSuccessSheet';
 import { WithdrawSheet } from '@/components/wallet/WithdrawSheet';
 import { TransactionDetailModal } from '@/components/wallet/TransactionDetailModal';
 import { TransactionFilterSheet } from '@/components/wallet/TransactionFilterSheet';
+import { TransactionStatusBadge } from '@/components/wallet/TransactionStatusBadge';
 import type { BankAccount, Transaction, TxFilterState } from '@/types';
 import { EMPTY_TX_FILTERS } from '@/types';
 import type { TxApiFilters } from '@/api/wallet.api';
@@ -341,11 +342,7 @@ export default function InvestorWallet() {
                     <p className="text-foreground text-sm font-medium truncate">{tx.title}</p>
                     <div className="flex items-center gap-1.5 mt-0.5 overflow-hidden flex-wrap">
                       <p className="text-foreground/50 text-xs truncate min-w-0">{tx.subtitle}</p>
-                      <span className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                        tx.isCredit ? 'bg-green-600/15 text-green-400' : 'bg-accent/15 text-accent'
-                      }`}>
-                        {tx.isCredit ? 'Money In' : 'Money Out'}
-                      </span>
+                      <TransactionStatusBadge status={tx.status} label={tx.statusLabel} />
                     </div>
                   </div>
                   <div className="text-right shrink-0">
